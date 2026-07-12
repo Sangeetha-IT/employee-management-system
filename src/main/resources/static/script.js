@@ -1,4 +1,4 @@
-const API = "http://localhost:8081/api/employees";
+const API = "/api/employees";
 
 let currentEmployeeId = null;
 let editModal = null;
