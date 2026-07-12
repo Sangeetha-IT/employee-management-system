@@ -1,0 +1,43 @@
+body{
+    font-family: Arial;
+    margin:40px;
+    background:#f4f4f4;
+}
+
+h1{
+    text-align:center;
+}
+
+.form{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+    margin-bottom:30px;
+}
+
+input{
+    padding:10px;
+}
+
+button{
+    padding:10px;
+    background:green;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:white;
+}
+
+table,th,td{
+    border:1px solid gray;
+}
+
+th,td{
+    padding:10px;
+    text-align:center;
+}
