@@ -1,19 +1,48 @@
 const API = "http://localhost:8081/api/employees";
 
-let editId = null;
+let currentEmployeeId = null;
+let editModal = null;
 
-loadEmployees();
+// Check Login
+if (sessionStorage.getItem("loggedIn") !== "true") {
+    window.location.href = "login.html";
+}
+
+// Logout
+function logout() {
+    sessionStorage.removeItem("loggedIn");
+    window.location.href = "login.html";
+}
+
+// When page loads
+window.onload = function () {
+
+    loadEmployees();
+
+    const modalElement = document.getElementById("editModal");
+
+    if (modalElement) {
+        editModal = new bootstrap.Modal(modalElement);
+    }
+
+};
 
 // Load Employees
 function loadEmployees() {
 
     fetch(API)
-        .then(res => res.json())
+        .then(response => response.json())
         .then(data => {
 
             let rows = "";
 
+            let totalSalary = 0;
+            let departments = new Set();
+
             data.forEach(emp => {
+
+                totalSalary += Number(emp.salary);
+                departments.add(emp.department);
 
                 rows += `
                 <tr>
@@ -22,10 +51,17 @@ function loadEmployees() {
                     <td>${emp.email}</td>
                     <td>${emp.department}</td>
                     <td>${emp.designation}</td>
-                    <td>${emp.salary}</td>
+                    <td>Rs. ${emp.salary}</td>
                     <td>
-                        <button onclick="editEmployee(${emp.id})">Edit</button>
-                        <button onclick="deleteEmployee(${emp.id})">Delete</button>
+                        <button class="btn btn-primary btn-sm"
+                            onclick="editEmployee(${emp.id})">
+                            Edit
+                        </button>
+
+                        <button class="btn btn-danger btn-sm"
+                            onclick="deleteEmployee(${emp.id})">
+                            Delete
+                        </button>
                     </td>
                 </tr>
                 `;
@@ -34,11 +70,24 @@ function loadEmployees() {
 
             document.getElementById("employeeTable").innerHTML = rows;
 
+            if(document.getElementById("totalEmployees")){
+                document.getElementById("totalEmployees").innerText = data.length;
+            }
+
+            if(document.getElementById("totalDepartments")){
+                document.getElementById("totalDepartments").innerText = departments.size;
+            }
+
+            if(document.getElementById("totalSalary")){
+                document.getElementById("totalSalary").innerText =
+                    "Rs. " + totalSalary.toLocaleString();
+            }
+
         });
 
 }
 
-// Add / Update Employee
+// Add Employee
 function addEmployee() {
 
     const employee = {
@@ -53,27 +102,9 @@ function addEmployee() {
 
     };
 
-    // Validation
-    if (
-        employee.firstName === "" ||
-        employee.lastName === "" ||
-        employee.email === ""
-    ) {
-        alert("Please fill all required fields.");
-        return;
-    }
+    fetch(API, {
 
-    let url = API;
-    let method = "POST";
-
-    if (editId != null) {
-        url = API + "/" + editId;
-        method = "PUT";
-    }
-
-    fetch(url, {
-
-        method: method,
+        method: "POST",
 
         headers: {
             "Content-Type": "application/json"
@@ -82,41 +113,37 @@ function addEmployee() {
         body: JSON.stringify(employee)
 
     })
-
     .then(() => {
 
-        alert(editId == null ? "Employee Added Successfully" : "Employee Updated Successfully");
+        alert("Employee Added Successfully");
 
-        clearForm();
-
-        editId = null;
+        document.getElementById("firstName").value = "";
+        document.getElementById("lastName").value = "";
+        document.getElementById("email").value = "";
+        document.getElementById("phone").value = "";
+        document.getElementById("department").value = "";
+        document.getElementById("designation").value = "";
+        document.getElementById("salary").value = "";
 
         loadEmployees();
 
     });
 
 }
-
 // Delete Employee
 function deleteEmployee(id) {
 
-    if (confirm("Are you sure you want to delete this employee?")) {
-
-        fetch(API + "/" + id, {
-
-            method: "DELETE"
-
-        })
-
-        .then(() => {
-
-            alert("Employee Deleted Successfully");
-
-            loadEmployees();
-
-        });
-
+    if (!confirm("Are you sure you want to delete this employee?")) {
+        return;
     }
+
+    fetch(API + "/" + id, {
+        method: "DELETE"
+    })
+    .then(() => {
+        alert("Employee Deleted Successfully");
+        loadEmployees();
+    });
 
 }
 
@@ -124,53 +151,85 @@ function deleteEmployee(id) {
 function editEmployee(id) {
 
     fetch(API + "/" + id)
-        .then(res => res.json())
+        .then(response => response.json())
         .then(emp => {
 
-            editId = emp.id;
+            currentEmployeeId = id;
 
-            document.getElementById("firstName").value = emp.firstName;
-            document.getElementById("lastName").value = emp.lastName;
-            document.getElementById("email").value = emp.email;
-            document.getElementById("phone").value = emp.phone;
-            document.getElementById("department").value = emp.department;
-            document.getElementById("designation").value = emp.designation;
-            document.getElementById("salary").value = emp.salary;
+            document.getElementById("editId").value = emp.id;
+            document.getElementById("editFirstName").value = emp.firstName;
+            document.getElementById("editLastName").value = emp.lastName;
+            document.getElementById("editEmail").value = emp.email;
+            document.getElementById("editPhone").value = emp.phone;
+            document.getElementById("editDepartment").value = emp.department;
+            document.getElementById("editDesignation").value = emp.designation;
+            document.getElementById("editSalary").value = emp.salary;
+
+            if (editModal) {
+                editModal.show();
+            }
 
         });
+
+}
+
+// Update Employee
+function updateEmployee() {
+
+    const employee = {
+
+        firstName: document.getElementById("editFirstName").value,
+        lastName: document.getElementById("editLastName").value,
+        email: document.getElementById("editEmail").value,
+        phone: document.getElementById("editPhone").value,
+        department: document.getElementById("editDepartment").value,
+        designation: document.getElementById("editDesignation").value,
+        salary: Number(document.getElementById("editSalary").value)
+
+    };
+
+    fetch(API + "/" + currentEmployeeId, {
+
+        method: "PUT",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(employee)
+
+    })
+    .then(() => {
+
+        if (editModal) {
+            editModal.hide();
+        }
+
+        alert("Employee Updated Successfully");
+
+        loadEmployees();
+
+    });
 
 }
 
 // Search Employee
 function searchEmployee() {
 
-    let input = document.getElementById("search").value.toLowerCase();
+    const input = document.getElementById("search").value.toLowerCase();
 
-    let rows = document.querySelectorAll("#employeeTable tr");
+    const rows = document.querySelectorAll("#employeeTable tr");
 
     rows.forEach(row => {
 
-        let name = row.cells[1].innerText.toLowerCase();
+        const nameCell = row.cells[1];
 
-        if (name.includes(input)) {
-            row.style.display = "";
-        } else {
-            row.style.display = "none";
-        }
+        if (!nameCell) return;
+
+        const name = nameCell.innerText.toLowerCase();
+
+        row.style.display = name.includes(input) ? "" : "none";
 
     });
-
-}
-
-// Clear Form
-function clearForm() {
-
-    document.getElementById("firstName").value = "";
-    document.getElementById("lastName").value = "";
-    document.getElementById("email").value = "";
-    document.getElementById("phone").value = "";
-    document.getElementById("department").value = "";
-    document.getElementById("designation").value = "";
-    document.getElementById("salary").value = "";
 
 }
